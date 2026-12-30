@@ -1,0 +1,32 @@
+name: Prepare website image
+on:
+  push:
+    paths:
+      - '.github/workflows/prepare-image.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow pillow-avif-plugin
+      - name: Convert fleet image to JPEG
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          import pillow_avif
+          im = Image.open('images/echo-fleet.avif')
+          im.convert('RGB').save('images/echo-fleet.jpg', quality=94)
+          PY
+      - name: Commit image
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/echo-fleet.jpg
+          git diff --cached --quiet || git commit -m "Publish compatible fleet image"
+          git push
